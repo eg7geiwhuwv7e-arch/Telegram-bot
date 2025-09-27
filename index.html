@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TAP & EARN</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #6c5ce7;
+            --secondary: #a29bfe;
+            --dark: #1e1e2e;
+            --darker: #121218;
+            --light: #f5f6fa;
+            --success: #00b894;
+            --warning: #fdcb6e;
+            --danger: #e84393;
+            --text: #dfe6e9;
+            --text-muted: #b2bec3;
+        }
+
+        body {
+            background-color: var(--darker);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 0 15px;
+        }
+
+        header {
+            background-color: var(--dark);
+            padding: 15px 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo i {
+            color: var(--primary);
+            font-size: 24px;
+        }
+
+        .logo h1 {
+            font-size: 20px;
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            overflow: hidden;
+        }
+
+        .user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .stats {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .stat-box {
+            background-color: var(--dark);
+            border-radius: 10px;
+            padding: 10px 15px;
+            flex: 1;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .tabs {
+            display: flex;
+            background-color: var(--dark);
+            border-radius: 15px;
+            padding: 5px;
+            margin: 20px 0;
+            overflow-x: auto;
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 12px 5px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .tab.active {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .tab i {
+            margin-right: 5px;
+        }
+
+        .screen {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Tap & Earn Screen */
+        .tap-container {
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .tap-area {
+            width: 200px;
+            height: 200px;
+            margin: 20px auto;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .coin {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 30% 30%, #ffd700, #ffa500);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            color: #b8860b;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+            animation: bounce 2s infinite alternate;
+            transition: transform 0.1s;
+            user-select: none;
+        }
+
+        .coin:active {
+            transform: scale(0.95);
+        }
+
+        @keyframes bounce {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.1); }
+        }
+
+        .coin-animation {
+            position: absolute;
+            font-size: 24px;
+            color: gold;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .tap-stats {
+            margin-top: 20px;
+            background-color: var(--dark);
+            border-radius: 15px;
+            padding: 15px;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .progress {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 5px;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        /* Tasks Screen */
+        .tasks-container {
+            padding: 10px 0;
+        }
+
+        .task {
+            background-color: var(--dark);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .task-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            background-color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .task-content {
+            flex: 1;
+        }
+
+        .task-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .task-reward {
+            color: var(--warning);
+            font-size: 14px;
+        }
+
+        .task-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .task-btn.completed {
+            background-color: var(--success);
+        }
+
+        .task-btn:disabled {
+            background-color: var(--text-muted);
+            cursor: not-allowed;
+        }
+
+        /* Withdrawal Screen */
+        .withdrawal-container {
+            padding: 10px 0;
+        }
+
+        .withdrawal-form {
+            background-color: var(--dark);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 16px;
+        }
+
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            transition: background-color 0.3s;
+        }
+
+        .btn:hover {
+            background-color: var(--secondary);
+        }
+
+        .btn:disabled {
+            background-color: var(--text-muted);
+            cursor: not-allowed;
+        }
+
+        .withdrawal-history {
+            background-color: var(--dark);
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .status {
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .status.pending {
+            background-color: var(--warning);
+            color: black;
+        }
+
+        .status.approved {
+            background-color: var(--success);
+            color: white;
+        }
+
+        .status.rejected {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        /* Profile Screen */
+        .profile-container {
+            padding: 10px 0;
+        }
+
+        .profile-card {
+            background-color: var(--dark);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            margin: 0 auto 15px;
+            background-color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            color: white;
+            overflow: hidden;
+        }
+
+        .profile-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .profile-name {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+
+        .profile-id {
+            color: var(--text-muted);
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+
+        .referral-section {
+            background-color: var(--dark);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .referral-link {
+            display: flex;
+            margin: 15px 0;
+        }
+
+        .referral-link input {
+            flex: 1;
+            padding: 10px 15px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px 0 0 8px;
+            color: var(--text);
+        }
+
+        .copy-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0 15px;
+            border-radius: 0 8px 8px 0;
+            cursor: pointer;
+        }
+
+        /* Admin Panel */
+        .admin-panel {
+            display: none;
+            background-color: var(--dark);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .admin-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .admin-tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+
+        .admin-tab.active {
+            border-bottom: 2px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .admin-section {
+            display: none;
+        }
+
+        .admin-section.active {
+            display: block;
+        }
+
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        .admin-table th, .admin-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .admin-action {
+            background: none;
+            border: none;
+            color: var(--primary);
+            cursor: pointer;
+            margin: 0 5px;
+        }
+
+        .task-form {
+            background-color: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .task-form h4 {
+            margin-bottom: 15px;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--primary);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        .toast.error {
+            background-color: var(--danger);
+        }
+
+        .toast.success {
+            background-color: var(--success);
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 4px solid var(--primary);
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .container {
+                padding: 0 10px;
+            }
+            
+            .logo h1 {
+                font-size: 18px;
+            }
+            
+            .tab {
+                font-size: 12px;
+                padding: 10px 5px;
+            }
+            
+            .tap-area {
+                width: 180px;
+                height: 180px;
+            }
+            
+            .admin-table {
+                font-size: 12px;
+            }
+            
+            .admin-table th, .admin-table td {
+                padding: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-coins"></i>
+                    <h1>TAP & EARN</h1>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="stats">
+                <div class="stat-box">
+                    <div class="stat-value" id="coinsValue">0</div>
+                    <div class="stat-label">Coins</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="levelValue">1</div>
+                    <div class="stat-label">Level</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="todayTaps">0/1000</div>
+                    <div class="stat-label">Today Taps</div>
+                </div>
+            </div>
+        </header>
+
+        <div class="tabs">
+            <div class="tab active" data-tab="tap">
+                <i class="fas fa-hand-pointer"></i> Tap & Earn
+            </div>
+            <div class="tab" data-tab="tasks">
+                <i class="fas fa-tasks"></i> Tasks
+            </div>
+            <div class="tab" data-tab="withdrawal">
+                <i class="fas fa-wallet"></i> Withdrawal
+            </div>
+            <div class="tab" data-tab="profile">
+                <i class="fas fa-user"></i> Profile
+            </div>
+        </div>
+
+        <!-- Tap & Earn Screen -->
+        <div class="screen active" id="tapScreen">
+            <div class="tap-container">
+                <h2>Tap the Coin to Earn!</h2>
+                <p>Earn 1 coin per tap. Daily limit: 1000 taps</p>
+                
+                <div class="tap-area" id="tapArea">
+                    <div class="coin" id="coin">
+                        <i class="fas fa-coins"></i>
+                    </div>
+                </div>
+                
+                <div class="tap-stats">
+                    <div>Next Level: <span id="nextLevel">10000</span> coins</div>
+                    <div class="progress-bar">
+                        <div class="progress" id="levelProgress"></div>
+                    </div>
+                    <div>Progress to next level: <span id="progressPercent">0%</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tasks Screen -->
+        <div class="screen" id="tasksScreen">
+            <div class="tasks-container">
+                <h2>Available Tasks</h2>
+                <div id="tasksList">
+                    <div class="spinner" id="tasksSpinner"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Withdrawal Screen -->
+        <div class="screen" id="withdrawalScreen">
+            <div class="withdrawal-container">
+                <div class="withdrawal-form">
+                    <h2>Withdraw USDT</h2>
+                    <p>Conversion rate: 1000 coins = 0.036 USDT</p>
+                    
+                    <div class="form-group">
+                        <label for="usdtAddress">USDT Wallet Address</label>
+                        <input type="text" id="usdtAddress" class="form-control" placeholder="Enter your USDT wallet address">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="withdrawAmount">Amount (coins)</label>
+                        <input type="number" id="withdrawAmount" class="form-control" placeholder="Enter amount to withdraw" min="1000">
+                    </div>
+                    
+                    <button class="btn" id="withdrawBtn">Request Withdrawal</button>
+                </div>
+                
+                <div class="withdrawal-history">
+                    <h2>Withdrawal History</h2>
+                    <div id="withdrawalHistory">
+                        <div class="spinner" id="withdrawalSpinner"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Screen -->
+        <div class="screen" id="profileScreen">
+            <div class="profile-container">
+                <div class="profile-card">
+                    <div class="profile-avatar" id="profileAvatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="profile-name" id="profileName">User</div>
+                    <div class="profile-id" id="profileId">ID: Loading...</div>
+                    
+                    <div class="stats">
+                        <div class="stat-box">
+                            <div class="stat-value" id="profileCoins">0</div>
+                            <div class="stat-label">Coins</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value" id="profileLevel">1</div>
+                            <div class="stat-label">Level</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value" id="referralsCount">0</div>
+                            <div class="stat-label">Referrals</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="referral-section">
+                    <h2>Refer & Earn</h2>
+                    <p>Invite friends and earn 500 coins for each referral!</p>
+                    
+                    <div class="referral-link">
+                        <input type="text" id="referralLink" readonly>
+                        <button class="copy-btn" id="copyReferralBtn">Copy</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Panel (Hidden by default) -->
+        <div class="admin-panel" id="adminPanel">
+            <h2>Admin Panel</h2>
+            
+            <div class="admin-tabs">
+                <div class="admin-tab active" data-admin-tab="dashboard">Dashboard</div>
+                <div class="admin-tab" data-admin-tab="withdrawals">Withdrawals</div>
+                <div class="admin-tab" data-admin-tab="tasks">Tasks</div>
+                <div class="admin-tab" data-admin-tab="settings">Settings</div>
+            </div>
+            
+            <div class="admin-section active" id="adminDashboard">
+                <h3>Dashboard Overview</h3>
+                <div class="stats">
+                    <div class="stat-box">
+                        <div class="stat-value" id="totalUsers">0</div>
+                        <div class="stat-label">Total Users</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="totalCoins">0</div>
+                        <div class="stat-label">Total Coins</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="pendingWithdrawals">0</div>
+                        <div class="stat-label">Pending Withdrawals</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="admin-section" id="adminWithdrawals">
+                <h3>Withdrawal Requests</h3>
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Amount</th>
+                            <th>Address</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="withdrawalRequests">
+                        <!-- Withdrawal requests will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="admin-section" id="adminTasks">
+                <h3>Task Management</h3>
+                
+                <div class="task-form">
+                    <h4>Add New Task</h4>
+                    <div class="form-group">
+                        <label for="taskName">Task Name</label>
+                        <input type="text" id="taskName" class="form-control" placeholder="Enter task name">
+                    </div>
+                    <div class="form-group">
+                        <label for="taskReward">Reward (coins)</label>
+                        <input type="number" id="taskReward" class="form-control" placeholder="Enter reward amount">
+                    </div>
+                    <div class="form-group">
+                        <label for="taskType">Task Type</label>
+                        <select id="taskType" class="form-control">
+                            <option value="url">URL Visit</option>
+                            <option value="verify">Channel Join</option>
+                            <option value="ads">Watch Ads</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="taskLink">Task Link (for URL/Channel tasks)</label>
+                        <input type="text" id="taskLink" class="form-control" placeholder="Enter task link">
+                    </div>
+                    <button class="btn" id="addTaskBtn">Add Task</button>
+                </div>
+                
+                <h4>Existing Tasks</h4>
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Task Name</th>
+                            <th>Reward</th>
+                            <th>Type</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminTasksList">
+                        <!-- Admin tasks will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="admin-section" id="adminSettings">
+                <h3>Settings</h3>
+                <div class="form-group">
+                    <label for="conversionRate">Conversion Rate (coins per USDT)</label>
+                    <input type="number" id="conversionRate" class="form-control" value="27777.78" step="0.01">
+                    <small>1000 coins = 0.036 USDT (1 USDT = 27777.78 coins)</small>
+                </div>
+                <div class="form-group">
+                    <label for="dailyTapLimit">Daily Tap Limit</label>
+                    <input type="number" id="dailyTapLimit" class="form-control" value="1000">
+                </div>
+                <div class="form-group">
+                    <label for="referralReward">Referral Reward (coins)</label>
+                    <input type="number" id="referralReward" class="form-control" value="500">
+                </div>
+                <button class="btn" id="saveSettingsBtn">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // Firebase configuration - REPLACE WITH YOUR ACTUAL FIREBASE CONFIG
+        const firebaseConfig = {
+  apiKey: "AIzaSyCA1bmlCeCYFBGvI9ibKuKffhCeaefFPQo",
+  authDomain: "tap-earn-84367.firebaseapp.com",
+  projectId: "tap-earn-84367",
+  storageBucket: "tap-earn-84367.firebasestorage.app",
+  messagingSenderId: "902308149009",
+  appId: "1:902308149009:web:83891d442db55c7119beb0",
+  measurementId: "G-2YFQ4J5FE2"
+};
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // Global variables
+        let userData = {
+            id: null,
+            username: 'User',
+            photoUrl: null,
+            coins: 0,
+            level: 1,
+            todayTaps: 0,
+            lastTapDate: null,
+            referrals: 0
+        };
+
+        let tasks = [];
+        let withdrawalRequests = [];
+        let adminMode = false;
+        let appSettings = {
+            conversionRate: 27777.78,
+            dailyTapLimit: 1000,
+            referralReward: 500
+        };
+
+        // DOM Elements
+        const tabs = document.querySelectorAll('.tab');
+        const screens = document.querySelectorAll('.screen');
+        const coin = document.getElementById('coin');
+        const tapArea = document.getElementById('tapArea');
+        const coinsValue = document.getElementById('coinsValue');
+        const levelValue = document.getElementById('levelValue');
+        const todayTaps = document.getElementById('todayTaps');
+        const nextLevel = document.getElementById('nextLevel');
+        const levelProgress = document.getElementById('levelProgress');
+        const progressPercent = document.getElementById('progressPercent');
+        const tasksList = document.getElementById('tasksList');
+        const tasksSpinner = document.getElementById('tasksSpinner');
+        const usdtAddress = document.getElementById('usdtAddress');
+        const withdrawAmount = document.getElementById('withdrawAmount');
+        const withdrawBtn = document.getElementById('withdrawBtn');
+        const withdrawalHistory = document.getElementById('withdrawalHistory');
+        const withdrawalSpinner = document.getElementById('withdrawalSpinner');
+        const profileAvatar = document.getElementById('profileAvatar');
+        const profileName = document.getElementById('profileName');
+        const profileId = document.getElementById('profileId');
+        const profileCoins = document.getElementById('profileCoins');
+        const profileLevel = document.getElementById('profileLevel');
+        const referralsCount = document.getElementById('referralsCount');
+        const referralLink = document.getElementById('referralLink');
+        const copyReferralBtn = document.getElementById('copyReferralBtn');
+        const adminPanel = document.getElementById('adminPanel');
+        const adminTabs = document.querySelectorAll('.admin-tab');
+        const adminSections = document.querySelectorAll('.admin-section');
+        const toast = document.getElementById('toast');
+
+        // Admin elements
+        const taskName = document.getElementById('taskName');
+        const taskReward = document.getElementById('taskReward');
+        const taskType = document.getElementById('taskType');
+        const taskLink = document.getElementById('taskLink');
+        const addTaskBtn = document.getElementById('addTaskBtn');
+        const adminTasksList = document.getElementById('adminTasksList');
+        const conversionRate = document.getElementById('conversionRate');
+        const dailyTapLimit = document.getElementById('dailyTapLimit');
+        const referralReward = document.getElementById('referralReward');
+        const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+        const withdrawalRequestsTable = document.getElementById('withdrawalRequests');
+
+        // Check if running in Telegram WebApp
+        function isTelegramWebApp() {
+            return window.Telegram && window.Telegram.WebApp;
+        }
+
+        // Initialize the app
+        function initApp() {
+            // Check if we're in admin mode (not in Telegram WebApp)
+            if (!isTelegramWebApp()) {
+                adminMode = true;
+                adminPanel.style.display = 'block';
+                loadAdminData();
+                loadAppSettings();
+            } else {
+                // Initialize Telegram WebApp
+                if (window.Telegram && window.Telegram.WebApp) {
+                    Telegram.WebApp.ready();
+                    Telegram.WebApp.expand();
+                    
+                    // Get user data from Telegram
+                    const user = Telegram.WebApp.initDataUnsafe?.user;
+                    if (user) {
+                        userData.id = user.id;
+                        userData.username = user.username || `User${user.id}`;
+                        userData.photoUrl = user.photo_url;
+                    } else {
+                        // If no Telegram user, create a demo user for testing
+                        userData.id = 'demo-user-' + Date.now();
+                        userData.username = 'Demo User';
+                    }
+                } else {
+                    // For testing outside Telegram
+                    userData.id = 'demo-user-' + Date.now();
+                    userData.username = 'Demo User';
+                }
+                
+                // Update UI with user data
+                updateUserUI();
+                
+                // Load user data from Firebase
+                loadUserData();
+            }
+            
+            // Load tasks
+            loadTasks();
+            
+            // Load app settings
+            loadAppSettings();
+            
+            // Set up event listeners
+            setupEventListeners();
+            
+            // Generate referral link
+            if (userData.id) {
+                referralLink.value = `https://t.me/yourappbot?start=${userData.id}`;
+            }
+        }
+
+        // Update user UI elements
+        function updateUserUI() {
+            // Update header
+            const userAvatar = document.getElementById('userAvatar');
+            if (userData.photoUrl) {
+                userAvatar.innerHTML = `<img src="${userData.photoUrl}" alt="Avatar">`;
+            } else {
+                userAvatar.innerHTML = `<i class="fas fa-user"></i>`;
+            }
+            
+            // Update profile section
+            if (userData.photoUrl) {
+                profileAvatar.innerHTML = `<img src="${userData.photoUrl}" alt="Avatar">`;
+            } else {
+                profileAvatar.innerHTML = `<i class="fas fa-user"></i>`;
+            }
+            profileName.textContent = userData.username;
+            profileId.textContent = `ID: ${userData.id}`;
+            profileCoins.textContent = userData.coins;
+            profileLevel.textContent = userData.level;
+            referralsCount.textContent = userData.referrals;
+            
+            // Update main stats
+            coinsValue.textContent = userData.coins;
+            levelValue.textContent = userData.level;
+            todayTaps.textContent = `${userData.todayTaps}/${appSettings.dailyTapLimit}`;
+            
+            // Update level progress
+            const coinsNeededForNextLevel = userData.level * 10000;
+            const progress = Math.min((userData.coins % 10000) / 10000 * 100, 100);
+            nextLevel.textContent = coinsNeededForNextLevel;
+            levelProgress.style.width = `${progress}%`;
+            progressPercent.textContent = `${Math.round(progress)}%`;
+        }
+
+        // Load user data from Firebase
+        function loadUserData() {
+            // Try to load from localStorage first
+            const savedData = localStorage.getItem(`userData_${userData.id}`);
+            if (savedData) {
+                const parsedData = JSON.parse(savedData);
+                userData.coins = parsedData.coins || 0;
+                userData.level = parsedData.level || 1;
+                userData.todayTaps = parsedData.todayTaps || 0;
+                userData.lastTapDate = parsedData.lastTapDate;
+                userData.referrals = parsedData.referrals || 0;
+                
+                // Check if we need to reset daily taps
+                checkDailyReset();
+                
+                updateUserUI();
+            }
+            
+            // Then load from Firebase
+            db.collection('users').doc(userData.id.toString()).get()
+                .then(doc => {
+                    if (doc.exists) {
+                        const data = doc.data();
+                        userData.coins = data.coins || 0;
+                        userData.level = data.level || 1;
+                        userData.todayTaps = data.todayTaps || 0;
+                        userData.lastTapDate = data.lastTapDate;
+                        userData.referrals = data.referrals || 0;
+                        
+                        // Check if we need to reset daily taps
+                        checkDailyReset();
+                        
+                        updateUserUI();
+                        saveUserDataToLocalStorage();
+                    } else {
+                        // Create new user in Firebase
+                        saveUserDataToFirebase();
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading user data:', error);
+                    showToast('Error loading user data. Using local data.', 'error');
+                });
+        }
+
+        // Check if we need to reset daily taps (if it's a new day)
+        function checkDailyReset() {
+            const today = new Date().toDateString();
+            if (userData.lastTapDate !== today) {
+                userData.todayTaps = 0;
+                userData.lastTapDate = today;
+                saveUserDataToFirebase();
+                saveUserDataToLocalStorage();
+            }
+        }
+
+        // Save user data to Firebase
+        function saveUserDataToFirebase() {
+            if (!userData.id) return;
+            
+            db.collection('users').doc(userData.id.toString()).set({
+                username: userData.username,
+                photoUrl: userData.photoUrl,
+                coins: userData.coins,
+                level: userData.level,
+                todayTaps: userData.todayTaps,
+                lastTapDate: userData.lastTapDate,
+                referrals: userData.referrals,
+                lastUpdated: new Date()
+            })
+            .then(() => {
+                console.log('User data saved to Firebase');
+            })
+            .catch(error => {
+                console.error('Error saving user data:', error);
+                showToast('Error saving user data', 'error');
+            });
+        }
+
+        // Save user data to localStorage
+        function saveUserDataToLocalStorage() {
+            if (!userData.id) return;
+            
+            localStorage.setItem(`userData_${userData.id}`, JSON.stringify({
+                coins: userData.coins,
+                level: userData.level,
+                todayTaps: userData.todayTaps,
+                lastTapDate: userData.lastTapDate,
+                referrals: userData.referrals
+            }));
+        }
+
+        // Load tasks from Firebase
+        function loadTasks() {
+            // Show loading spinner
+            if (tasksSpinner) tasksSpinner.style.display = 'block';
+            
+            // Try to load from localStorage first
+            const savedTasks = localStorage.getItem('tasks');
+            if (savedTasks) {
+                tasks = JSON.parse(savedTasks);
+                renderTasks();
+                if (adminMode) renderAdminTasks();
+            }
+            
+            // Then load from Firebase
+            db.collection('tasks').get()
+                .then(snapshot => {
+                    tasks = [];
+                    snapshot.forEach(doc => {
+                        tasks.push({ id: doc.id, ...doc.data() });
+                    });
+                    renderTasks();
+                    if (adminMode) renderAdminTasks();
+                    localStorage.setItem('tasks', JSON.stringify(tasks));
+                    
+                    // Hide loading spinner
+                    if (tasksSpinner) tasksSpinner.style.display = 'none';
+                })
+                .catch(error => {
+                    console.error('Error loading tasks:', error);
+                    showToast('Error loading tasks', 'error');
+                    
+                    // Hide loading spinner
+                    if (tasksSpinner) tasksSpinner.style.display = 'none';
+                    
+                    // If no tasks in Firebase, create some default tasks
+                    if (tasks.length === 0) {
+                        createDefaultTasks();
+                    }
+                });
+        }
+
+        // Create default tasks if none exist
+        function createDefaultTasks() {
+            const defaultTasks = [
+                {
+                    name: "Join our Telegram channel",
+                    reward: 100,
+                    type: "verify",
+                    link: "https://t.me/example",
+                    icon: "telegram"
+                },
+                {
+                    name: "Follow us on Twitter",
+                    reward: 50,
+                    type: "url",
+                    link: "https://twitter.com/example",
+                    icon: "twitter"
+                },
+                {
+                    name: "Watch a short ad",
+                    reward: 10,
+                    type: "ads",
+                    link: "",
+                    icon: "ad"
+                }
+            ];
+            
+            defaultTasks.forEach(task => {
+                db.collection('tasks').add({
+                    ...task,
+                    createdAt: new Date().toISOString()
+                });
+            });
+            
+            // Reload tasks
+            loadTasks();
+        }
+
+        // Render tasks in the UI
+        function renderTasks() {
+            if (!tasksList) return;
+            
+            // Clear loading spinner
+            tasksList.innerHTML = '';
+            
+            if (tasks.length === 0) {
+                tasksList.innerHTML = '<p>No tasks available at the moment.</p>';
+                return;
+            }
+            
+            tasks.forEach(task => {
+                const taskElement = document.createElement('div');
+                taskElement.className = 'task';
+                
+                // Check if task is completed
+                const isCompleted = localStorage.getItem(`task_${task.id}_completed`) === 'true';
+                
+                taskElement.innerHTML = `
+                    <div class="task-icon">
+                        <i class="fab fa-${task.icon || 'star'}"></i>
+                    </div>
+                    <div class="task-content">
+                        <div class="task-title">${task.name}</div>
+                        <div class="task-reward">Reward: ${task.reward} coins</div>
+                    </div>
+                    <button class="task-btn ${isCompleted ? 'completed' : ''}" data-task-id="${task.id}" ${isCompleted ? 'disabled' : ''}>
+                        ${isCompleted ? 'Completed' : (task.type === 'url' ? 'Visit' : task.type === 'verify' ? 'Verify' : 'Watch')}
+                    </button>
+                `;
+                
+                tasksList.appendChild(taskElement);
+            });
+            
+            // Add event listeners to task buttons
+            document.querySelectorAll('.task-btn:not(:disabled)').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const taskId = this.getAttribute('data-task-id');
+                    completeTask(taskId);
+                });
+            });
+        }
+
+        // Complete a task
+        function completeTask(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+            
+            // Check if already completed
+            if (localStorage.getItem(`task_${taskId}_completed`) === 'true') {
+                showToast('Task already completed!');
+                return;
+            }
+            
+            // Mark as completed and reward user
+            userData.coins += task.reward;
+            localStorage.setItem(`task_${taskId}_completed`, 'true');
+            
+            // Update UI and save data
+            updateUserUI();
+            saveUserDataToFirebase();
+            saveUserDataToLocalStorage();
+            
+            // Re-render tasks to show completed status
+            renderTasks();
+            
+            showToast(`Task completed! +${task.reward} coins`, 'success');
+        }
+
+        // Load app settings from Firebase
+        function loadAppSettings() {
+            db.collection('settings').doc('app').get()
+                .then(doc => {
+                    if (doc.exists) {
+                        appSettings = { ...appSettings, ...doc.data() };
+                        if (adminMode) {
+                            conversionRate.value = appSettings.conversionRate;
+                            dailyTapLimit.value = appSettings.dailyTapLimit;
+                            referralReward.value = appSettings.referralReward;
+                        }
+                    }
+                    updateUserUI();
+                })
+                .catch(error => {
+                    console.error('Error loading settings:', error);
+                });
+        }
+
+        // Save app settings to Firebase
+        function saveAppSettings() {
+            db.collection('settings').doc('app').set(appSettings)
+                .then(() => {
+                    showToast('Settings saved successfully!', 'success');
+                })
+                .catch(error => {
+                    console.error('Error saving settings:', error);
+                    showToast('Error saving settings', 'error');
+                });
+        }
+
+        // Set up event listeners
+        function setupEventListeners() {
+            // Tab navigation
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const tabName = tab.getAttribute('data-tab');
+                    
+                    // Update active tab
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    
+                    // Show corresponding screen
+                    screens.forEach(screen => {
+                        screen.classList.remove('active');
+                        if (screen.id === `${tabName}Screen`) {
+                            screen.classList.add('active');
+                            
+                            // Load specific data when switching tabs
+                            if (tabName === 'withdrawal') {
+                                loadWithdrawalHistory();
+                            }
+                        }
+                    });
+                });
+            });
+            
+            // Coin tap event
+            if (coin && tapArea) {
+                tapArea.addEventListener('click', handleCoinTap);
+            }
+            
+            // Withdrawal form submission
+            if (withdrawBtn) {
+                withdrawBtn.addEventListener('click', handleWithdrawal);
+            }
+            
+            // Copy referral link
+            if (copyReferralBtn) {
+                copyReferralBtn.addEventListener('click', () => {
+                    referralLink.select();
+                    document.execCommand('copy');
+                    showToast('Referral link copied!', 'success');
+                });
+            }
+            
+            // Admin tab navigation
+            adminTabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const tabName = tab.getAttribute('data-admin-tab');
+                    
+                    // Update active admin tab
+                    adminTabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    
+                    // Show corresponding admin section
+                    adminSections.forEach(section => {
+                        section.classList.remove('active');
+                        if (section.id === `admin${tabName.charAt(0).toUpperCase() + tabName.slice(1)}`) {
+                            section.classList.add('active');
+                            
+                            // Load specific admin data when switching tabs
+                            if (tabName === 'withdrawals') {
+                                loadAdminWithdrawals();
+                            } else if (tabName === 'tasks') {
+                                renderAdminTasks();
+                            }
+                        }
+                    });
+                });
+            });
+            
+            // Admin task management
+            if (addTaskBtn) {
+                addTaskBtn.addEventListener('click', addNewTask);
+            }
+            
+            // Admin settings
+            if (saveSettingsBtn) {
+                saveSettingsBtn.addEventListener('click', saveSettings);
+            }
+        }
+
+        // Handle coin tap
+        function handleCoinTap() {
+            // Check daily limit
+            if (userData.todayTaps >= appSettings.dailyTapLimit) {
+                showToast('Daily tap limit reached! Come back tomorrow.', 'error');
+                return;
+            }
+            
+            // Update user data
+            userData.coins += 1;
+            userData.todayTaps += 1;
+            
+            // Check for level up
+            if (userData.coins >= userData.level * 10000) {
+                userData.level += 1;
+                showToast(`Level up! You are now level ${userData.level}`, 'success');
+            }
+            
+            // Update UI
+            updateUserUI();
+            
+            // Save data
+            saveUserDataToFirebase();
+            saveUserDataToLocalStorage();
+            
+            // Create coin animation
+            createCoinAnimation();
+        }
+
+        // Create coin animation when tapping
+        function createCoinAnimation() {
+            const animation = document.createElement('div');
+            animation.className = 'coin-animation';
+            animation.textContent = '+1';
+            animation.style.left = `${Math.random() * 100}%`;
+            animation.style.top = `${Math.random() * 100}%`;
+            
+            tapArea.appendChild(animation);
+            
+            // Animate
+            let opacity = 1;
+            let top = 0;
+            const animate = () => {
+                opacity -= 0.02;
+                top -= 2;
+                animation.style.opacity = opacity;
+                animation.style.top = `calc(${animation.style.top} - 2px)`;
+                
+                if (opacity > 0) {
+                    requestAnimationFrame(animate);
+                } else {
+                    tapArea.removeChild(animation);
+                }
+            };
+            
+            animate();
+        }
+
+        // Handle withdrawal request
+        function handleWithdrawal() {
+            const address = usdtAddress.value.trim();
+            const amount = parseInt(withdrawAmount.value);
+            
+            if (!address) {
+                showToast('Please enter your USDT wallet address', 'error');
+                return;
+            }
+            
+            if (!amount || amount < 1000) {
+                showToast('Minimum withdrawal amount is 1000 coins', 'error');
+                return;
+            }
+            
+            if (amount > userData.coins) {
+                showToast('Insufficient coins', 'error');
+                return;
+            }
+            
+            // Disable button to prevent multiple requests
+            withdrawBtn.disabled = true;
+            withdrawBtn.textContent = 'Processing...';
+            
+            // Create withdrawal request
+            const request = {
+                id: 'withdrawal_' + Date.now().toString(),
+                userId: userData.id,
+                username: userData.username,
+                address: address,
+                amount: amount,
+                usdtAmount: amount / appSettings.conversionRate,
+                status: 'pending',
+                date: new Date().toISOString()
+            };
+            
+            // Save to Firebase
+            db.collection('withdrawals').doc(request.id).set(request)
+                .then(() => {
+                    showToast('Withdrawal request submitted!', 'success');
+                    usdtAddress.value = '';
+                    withdrawAmount.value = '';
+                    
+                    // Update user coins - DEDUCT THE COINS
+                    userData.coins -= amount;
+                    updateUserUI();
+                    saveUserDataToFirebase();
+                    saveUserDataToLocalStorage();
+                    
+                    // Reload withdrawal history
+                    loadWithdrawalHistory();
+                    
+                    // Reload admin data if in admin mode
+                    if (adminMode) loadAdminWithdrawals();
+                })
+                .catch(error => {
+                    console.error('Error submitting withdrawal:', error);
+                    showToast('Error submitting withdrawal request', 'error');
+                })
+                .finally(() => {
+                    // Re-enable button
+                    withdrawBtn.disabled = false;
+                    withdrawBtn.textContent = 'Request Withdrawal';
+                });
+        }
+
+        // Load withdrawal history for user
+        function loadWithdrawalHistory() {
+            if (!userData.id) return;
+            
+            // Show loading spinner
+            if (withdrawalSpinner) withdrawalSpinner.style.display = 'block';
+            withdrawalHistory.innerHTML = '';
+            
+            // First try to load from localStorage as fallback
+            const localWithdrawals = localStorage.getItem(`withdrawals_${userData.id}`);
+            if (localWithdrawals) {
+                const withdrawals = JSON.parse(localWithdrawals);
+                renderWithdrawalHistory(withdrawals);
+            }
+            
+            // Then try to load from Firebase
+            db.collection('withdrawals')
+                .where('userId', '==', userData.id)
+                .orderBy('date', 'desc')
+                .get()
+                .then(snapshot => {
+                    const withdrawals = [];
+                    snapshot.forEach(doc => {
+                        withdrawals.push(doc.data());
+                    });
+                    
+                    // Save to localStorage for offline access
+                    localStorage.setItem(`withdrawals_${userData.id}`, JSON.stringify(withdrawals));
+                    
+                    // Render the history
+                    renderWithdrawalHistory(withdrawals);
+                })
+                .catch(error => {
+                    console.error('Error loading withdrawal history:', error);
+                    withdrawalHistory.innerHTML = '<p>Error loading withdrawal history</p>';
+                })
+                .finally(() => {
+                    // Hide loading spinner
+                    if (withdrawalSpinner) withdrawalSpinner.style.display = 'none';
+                });
+        }
+
+        // Render withdrawal history
+        function renderWithdrawalHistory(withdrawals) {
+            withdrawalHistory.innerHTML = '';
+            
+            if (withdrawals.length === 0) {
+                withdrawalHistory.innerHTML = '<p>No withdrawal history</p>';
+                return;
+            }
+            
+            withdrawals.forEach(request => {
+                const item = document.createElement('div');
+                item.className = 'history-item';
+                
+                item.innerHTML = `
+                    <div>
+                        <div>${request.amount} coins (${request.usdtAmount ? request.usdtAmount.toFixed(6) : '0.000000'} USDT)</div>
+                        <div class="text-muted">${new Date(request.date).toLocaleDateString()}</div>
+                    </div>
+                    <div>
+                        <span class="status ${request.status}">${request.status}</span>
+                    </div>
+                `;
+                
+                withdrawalHistory.appendChild(item);
+            });
+        }
+
+        // Load admin data
+        function loadAdminData() {
+            // Load total users
+            db.collection('users').get()
+                .then(snapshot => {
+                    document.getElementById('totalUsers').textContent = snapshot.size;
+                    
+                    // Calculate total coins
+                    let totalCoins = 0;
+                    snapshot.forEach(doc => {
+                        totalCoins += doc.data().coins || 0;
+                    });
+                    document.getElementById('totalCoins').textContent = totalCoins;
+                });
+            
+            // Load withdrawal requests for admin
+            loadAdminWithdrawals();
+        }
+
+        // Load admin withdrawals
+        function loadAdminWithdrawals() {
+            db.collection('withdrawals').orderBy('date', 'desc').get()
+                .then(snapshot => {
+                    const pendingCount = snapshot.docs.filter(doc => doc.data().status === 'pending').length;
+                    document.getElementById('pendingWithdrawals').textContent = pendingCount;
+                    
+                    withdrawalRequestsTable.innerHTML = '';
+                    
+                    if (snapshot.empty) {
+                        withdrawalRequestsTable.innerHTML = '<tr><td colspan="5">No withdrawal requests</td></tr>';
+                        return;
+                    }
+                    
+                    snapshot.forEach(doc => {
+                        const request = doc.data();
+                        const row = document.createElement('tr');
+                        
+                        row.innerHTML = `
+                            <td>${request.username || 'Unknown'}</td>
+                            <td>${request.amount} coins</td>
+                            <td>${request.address}</td>
+                            <td><span class="status ${request.status}">${request.status}</span></td>
+                            <td>
+                                ${request.status === 'pending' ? 
+                                    `<button class="admin-action approve-btn" data-id="${request.id}">Approve</button>
+                                     <button class="admin-action reject-btn" data-id="${request.id}">Reject</button>` : 
+                                    'Processed'}
+                            </td>
+                        `;
+                        
+                        withdrawalRequestsTable.appendChild(row);
+                    });
+                    
+                    // Add event listeners to action buttons
+                    document.querySelectorAll('.approve-btn').forEach(btn => {
+                        btn.addEventListener('click', (e) => {
+                            const id = e.target.getAttribute('data-id');
+                            updateWithdrawalStatus(id, 'approved');
+                        });
+                    });
+                    
+                    document.querySelectorAll('.reject-btn').forEach(btn => {
+                        btn.addEventListener('click', (e) => {
+                            const id = e.target.getAttribute('data-id');
+                            updateWithdrawalStatus(id, 'rejected');
+                        });
+                    });
+                })
+                .catch(error => {
+                    console.error('Error loading withdrawals:', error);
+                    withdrawalRequestsTable.innerHTML = '<tr><td colspan="5">Error loading withdrawals</td></tr>';
+                });
+        }
+
+        // Update withdrawal status
+        function updateWithdrawalStatus(id, status) {
+            db.collection('withdrawals').doc(id).update({
+                status: status,
+                processedAt: new Date().toISOString()
+            })
+            .then(() => {
+                showToast(`Withdrawal ${status}`, 'success');
+                loadAdminWithdrawals(); // Refresh the list
+            })
+            .catch(error => {
+                console.error('Error updating withdrawal:', error);
+                showToast('Error updating withdrawal', 'error');
+            });
+        }
+
+        // Add new task (admin function)
+        function addNewTask() {
+            const name = taskName.value.trim();
+            const reward = parseInt(taskReward.value);
+            const type = taskType.value;
+            const link = taskLink.value.trim();
+            
+            if (!name || !reward) {
+                showToast('Please fill in all required fields', 'error');
+                return;
+            }
+            
+            if (type !== 'ads' && !link) {
+                showToast('Please provide a link for this task type', 'error');
+                return;
+            }
+            
+            const newTask = {
+                name: name,
+                reward: reward,
+                type: type,
+                link: type !== 'ads' ? link : '',
+                icon: type === 'url' ? 'link' : type === 'verify' ? 'check-circle' : 'ad',
+                createdAt: new Date().toISOString()
+            };
+            
+            // Disable button to prevent multiple submissions
+            addTaskBtn.disabled = true;
+            addTaskBtn.textContent = 'Adding...';
+            
+            // Add to Firebase
+            db.collection('tasks').add(newTask)
+                .then((docRef) => {
+                    showToast('Task added successfully!', 'success');
+                    taskName.value = '';
+                    taskReward.value = '';
+                    taskLink.value = '';
+                    
+                    // Add the new task to the local tasks array
+                    newTask.id = docRef.id;
+                    tasks.push(newTask);
+                    
+                    // Re-render tasks
+                    renderTasks();
+                    if (adminMode) renderAdminTasks();
+                    
+                    // Save to localStorage
+                    localStorage.setItem('tasks', JSON.stringify(tasks));
+                })
+                .catch(error => {
+                    console.error('Error adding task:', error);
+                    showToast('Error adding task: ' + error.message, 'error');
+                })
+                .finally(() => {
+                    // Re-enable button
+                    addTaskBtn.disabled = false;
+                    addTaskBtn.textContent = 'Add Task';
+                });
+        }
+
+        // Render admin tasks
+        function renderAdminTasks() {
+            if (!adminTasksList) return;
+            
+            adminTasksList.innerHTML = '';
+            
+            if (tasks.length === 0) {
+                adminTasksList.innerHTML = '<tr><td colspan="4">No tasks available</td></tr>';
+                return;
+            }
+            
+            tasks.forEach(task => {
+                const row = document.createElement('tr');
+                
+                row.innerHTML = `
+                    <td>${task.name}</td>
+                    <td>${task.reward} coins</td>
+                    <td>${task.type}</td>
+                    <td>
+                        <button class="admin-action delete-task-btn" data-id="${task.id}">Delete</button>
+                    </td>
+                `;
+                
+                adminTasksList.appendChild(row);
+            });
+            
+            // Add event listeners to delete buttons
+            document.querySelectorAll('.delete-task-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const taskId = e.target.getAttribute('data-id');
+                    deleteTask(taskId);
+                });
+            });
+        }
+
+        // Delete task (admin function)
+        function deleteTask(taskId) {
+            if (confirm('Are you sure you want to delete this task?')) {
+                db.collection('tasks').doc(taskId).delete()
+                    .then(() => {
+                        showToast('Task deleted successfully!', 'success');
+                        // Remove from local tasks array
+                        tasks = tasks.filter(task => task.id !== taskId);
+                        // Re-render tasks
+                        renderTasks();
+                        renderAdminTasks();
+                        // Update localStorage
+                        localStorage.setItem('tasks', JSON.stringify(tasks));
+                    })
+                    .catch(error => {
+                        console.error('Error deleting task:', error);
+                        showToast('Error deleting task', 'error');
+                    });
+            }
+        }
+
+        // Save settings (admin function)
+        function saveSettings() {
+            appSettings.conversionRate = parseFloat(conversionRate.value);
+            appSettings.dailyTapLimit = parseInt(dailyTapLimit.value);
+            appSettings.referralReward = parseInt(referralReward.value);
+            
+            saveAppSettings();
+        }
+
+        // Show toast notification
+        function showToast(message, type = '') {
+            toast.textContent = message;
+            toast.className = 'toast';
+            if (type) toast.classList.add(type);
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Initialize the app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
